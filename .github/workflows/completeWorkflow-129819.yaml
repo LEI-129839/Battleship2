@@ -9,7 +9,8 @@
 #
 # Configuração no repositório (Settings > Secrets and variables > Actions):
 #   Secrets:   SONAR_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
-#   Variables: SONAR_ORGANIZATION, SONAR_PROJECT_KEY
+#   Variables (opcionais): SONAR_ORGANIZATION (por omissão lei-129839),
+#                          SONAR_PROJECT_KEY (por omissão LEI-129839_Battleship2)
 
 name: Complete CI/CD Pipeline 129819
 
@@ -25,6 +26,8 @@ concurrency:
 env:
   JAVA_VERSION: '21'
   IMAGE_NAME: battleship-game
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'lei-129839' }}
+  SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || 'LEI-129839_Battleship2' }}
 
 jobs:
   build-test:
@@ -84,13 +87,10 @@ jobs:
       - name: Confirmar a configuração do SonarQube Cloud
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         run: |
           missing=0
           [ -z "$SONAR_TOKEN" ]        && echo "::error::Falta o secret SONAR_TOKEN"               && missing=1
-          [ -z "$SONAR_ORGANIZATION" ] && echo "::error::Falta a variable SONAR_ORGANIZATION"     && missing=1
-          [ -z "$SONAR_PROJECT_KEY" ]  && echo "::error::Falta a variable SONAR_PROJECT_KEY"      && missing=1
+          echo "Organização: $SONAR_ORGANIZATION | Projeto: $SONAR_PROJECT_KEY"
           exit $missing
 
       - name: Analisar e esperar pelo Quality Gate
@@ -100,8 +100,8 @@ jobs:
           mvn -B -ntp verify
           org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
           -Dsonar.qualitygate.wait=true
           -Dsonar.qualitygate.timeout=300
 
