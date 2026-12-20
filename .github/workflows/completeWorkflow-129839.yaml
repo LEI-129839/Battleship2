@@ -51,8 +51,8 @@ jobs:
 
       - name: Verificar dependências
         run: |
-          mvn -B dependency:resolve dependency:resolve-plugins
-          mvn -B dependency:tree
+          mvn -B -ntp dependency:resolve
+          mvn -B -ntp dependency:tree
 
       - name: Compilar o projeto (mvn clean compile)
         run: mvn -B clean compile
