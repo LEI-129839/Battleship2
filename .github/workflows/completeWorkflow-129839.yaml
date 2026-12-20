@@ -85,6 +85,8 @@ jobs:
           distribution: temurin
           cache: maven
 
+      # No plano gratuito do SonarQube Cloud só o ramo main tem Quality Gate
+      # consultável; nos outros ramos a análise é enviada sem esperar pelo gate.
       - name: Análise e Quality Gate
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -93,7 +95,7 @@ jobs:
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
-          -Dsonar.qualitygate.wait=true
+          -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' }}
           -Dsonar.qualitygate.timeout=300
 
   docker:
