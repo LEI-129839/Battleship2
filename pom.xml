@@ -10,7 +10,12 @@
 
 	<name>BattleshipGame</name>
 	<description>A Battleship Game player.</description>
-	<url>https://github.com/britoeabreu/Battleship2.git</url>
+	<url>https://lei-129839.github.io/Battleship2/</url>
+
+	<scm>
+		<url>https://github.com/LEI-129839/Battleship2</url>
+		<connection>scm:git:https://github.com/LEI-129839/Battleship2.git</connection>
+	</scm>
 
 	<developers>
 	  <developer>
@@ -204,9 +209,22 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-site-plugin</artifactId>
-				<version>3.12.0</version>
+				<version>3.21.0</version>
 				<configuration>
 					<outputDirectory>${project.basedir}/docs</outputDirectory>
+				</configuration>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>3.11.2</version>
+				<configuration>
+					<!-- mvn javadoc:javadoc escreve em docs/apidocs (GitHub Pages: .../apidocs) -->
+					<reportOutputDirectory>${project.basedir}/docs</reportOutputDirectory>
+					<destDir>apidocs</destDir>
+					<doclint>none</doclint>
+					<failOnError>false</failOnError>
 				</configuration>
 			</plugin>
 
@@ -223,4 +241,41 @@
 
 		</plugins>
 	</build>
+
+	<reporting>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-project-info-reports-plugin</artifactId>
+				<version>3.8.0</version>
+				<reportSets>
+					<reportSet>
+						<reports>
+							<report>summary</report>
+							<report>team</report>
+							<report>dependencies</report>
+							<report>plugins</report>
+							<report>scm</report>
+						</reports>
+					</reportSet>
+				</reportSets>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>3.11.2</version>
+				<configuration>
+					<doclint>none</doclint>
+					<failOnError>false</failOnError>
+				</configuration>
+				<reportSets>
+					<reportSet>
+						<reports>
+							<report>javadoc</report>
+						</reports>
+					</reportSet>
+				</reportSets>
+			</plugin>
+		</plugins>
+	</reporting>
 </project>

@@ -75,9 +75,10 @@ Hits are calculated based on the intersection of the shot vector and the ship's 
 
 ## 📚 Documentation
 
-You can access the generated Javadoc here:
+The project site (generated with `mvn site`) and the Javadoc are published on GitHub Pages:
 
-👉 [Battleship2 API Documentation](https://britoeabreu.github.io/Battleship2/)
+👉 [Battleship2 project site](https://lei-129839.github.io/Battleship2/)
+👉 [Battleship2 API Documentation](https://lei-129839.github.io/Battleship2/apidocs/)
 
 
 ### Core Logic
@@ -141,6 +142,24 @@ Unit tests run automatically through a GitHub Actions workflow
 - **When it runs:** on every push to any branch, and on pull requests targeting `main`.
 - **Where to see the result:** in the **Actions** tab of the GitHub repository. A green check means all tests passed; if it fails, open the run to see which tests broke.
 
+
+---
+
+## 🐳 Docker
+The REST server is distributed as a Docker image (`battleship-game:latest`).
+
+Build and run locally:
+```bash
+mvn clean package
+docker build -t battleship-game:latest .
+docker run --rm -p 8080:8080 battleship-game:latest
+```
+
+Run the image published on Docker Hub:
+```bash
+docker pull DOCKERHUB_USER/battleship-game:latest
+docker run --rm -p 8080:8080 DOCKERHUB_USER/battleship-game:latest
+```
 
 ---
 
