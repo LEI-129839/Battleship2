@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battleship 2.0 – Grupo LEI-129839</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1c2533;--muted:#5b6778;--accent:#0b5cad;--line:#dde4ee;--code:#0f1724}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(135deg,#0b3d75,#0b5cad);color:#fff;padding:2.5rem 1.25rem 2rem}
+header .wrap{max-width:960px;margin:0 auto}
+header h1{margin:0 0 .25rem;font-size:clamp(1.8rem,4vw,2.6rem)}
+header p{margin:0;opacity:.85}
+nav.quick{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem}
+nav.quick a{background:rgba(255,255,255,.15);color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px;font-size:.95rem}
+nav.quick a:hover{background:rgba(255,255,255,.3)}
+main{max-width:960px;margin:-1.25rem auto 3rem;background:var(--card);border-radius:14px;box-shadow:0 6px 24px rgba(16,40,80,.08);padding:1.5rem clamp(1rem,4vw,2.5rem)}
+main h1:first-child{display:none}
+h2{border-bottom:2px solid var(--line);padding-bottom:.3rem;margin-top:2.2rem}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:.5rem .75rem;text-align:left}
+th{background:#eef3fa}
+pre{background:var(--code);color:#e6edf6;padding:1rem;border-radius:10px;overflow-x:auto}
+pre.mermaid{background:#fff;color:var(--ink);border:1px solid var(--line)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+p code,li code,td code{background:#eef3fa;padding:.1rem .35rem;border-radius:5px}
+blockquote{margin:1rem 0;padding:.6rem 1rem;border-left:4px solid var(--accent);background:#eef3fa;border-radius:0 8px 8px 0}
+img{max-width:100%}
+li.task{list-style:"☐  "} li.task.done{list-style:"☑  "}
+footer{text-align:center;color:var(--muted);font-size:.9rem;padding-bottom:2rem}
+@media (max-width:600px){main{border-radius:0;margin-top:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>⚓ Battleship 2.0</h1>
+<p>Projeto de Engenharia de Software – Iscte-IUL 2026/2027</p>
+<nav class="quick">
+<a href="apidocs/index.html">Javadoc (API)</a>
+<a href="summary.html">Site Maven</a>
+<a href="dependencies.html">Dependências</a>
+<a href="https://github.com/LEI-129839/Battleship2">Repositório GitHub</a>
+</nav>
+</div></header>
+<main>
+<h1 id="battleship-20">⚓ Battleship 2.0</h1>
+<p>▶️ <a href="https://youtu.be/b5jFR0n2acQ">Vídeo de demonstração</a></p>
+<p><img alt="Build Status" src="https://img.shields.io/badge/build-passing-brightgreen" />
+<img alt="Java Version" src="https://img.shields.io/badge/Java-17%2B-blue" />
+<img alt="License" src="https://img.shields.io/badge/license-MIT-green" /></p>
+<blockquote>
+<p>A modern take on the classic naval warfare game, designed for the XVII century setting with updated software engineering patterns.</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents">📖 Table of Contents</h2>
+<ul>
+<li><a href="#project-overview">Project Overview</a></li>
+<li><a href="#key-features">Key Features</a></li>
+<li><a href="#technical-stack">Technical Stack</a></li>
+<li><a href="#installation-setup">Installation &amp; Setup</a></li>
+<li><a href="#documentation">Code Architecture</a></li>
+<li><a href="#roadmap">Roadmap</a></li>
+<li><a href="#contributing">Contributing</a></li>
+</ul>
+<hr />
+<h2 id="project-overview">🎯 Project Overview</h2>
+<p>This project serves as a template and reference for students learning <strong>Object-Oriented Programming (OOP)</strong> and <strong>Software Quality</strong>. It simulates a battleship environment where players must strategically place ships and sink the enemy fleet.</p>
+<h3 id="the-rules">🎮 The Rules</h3>
+<p>The game is played on a grid (typically 10x10). The coordinate system is defined as:</p>
+<p>(x, y) ∈ {0, …, 9} × {0, …, 9}</p>
+<p>Hits are calculated based on the intersection of the shot vector and the ship's bounding box.</p>
+<hr />
+<h2 id="key-features">✨ Key Features</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Feature</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: center;">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Grid System</strong></td>
+<td style="text-align: left;">Flexible N × N board generation.</td>
+<td style="text-align: center;">✅</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Ship Varieties</strong></td>
+<td style="text-align: left;">Galleons, Frigates, and Brigantines (XVII Century theme).</td>
+<td style="text-align: center;">✅</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI Opponent</strong></td>
+<td style="text-align: left;">Heuristic-based targeting system.</td>
+<td style="text-align: center;">🚧</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Network Play</strong></td>
+<td style="text-align: left;">Socket-based multiplayer.</td>
+<td style="text-align: center;">❌</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="technical-stack">🛠 Technical Stack</h2>
+<ul>
+<li><strong>Language:</strong> Java 17</li>
+<li><strong>Build Tool:</strong> Maven / Gradle</li>
+<li><strong>Testing:</strong> JUnit 5</li>
+<li><strong>Logging:</strong> Log4j2</li>
+</ul>
+<hr />
+<h2 id="installation-setup">🚀 Installation &amp; Setup</h2>
+<h3 id="prerequisites">Prerequisites</h3>
+<ul>
+<li>JDK 17 or higher</li>
+<li>Git</li>
+</ul>
+<h3 id="step-by-step">Step-by-Step</h3>
+<ol>
+<li><strong>Clone the repository:</strong><pre><code>git clone https://github.com/LEI-129839/Battleship2.git</code></pre></li>
+<li><strong>Navigate to directory:</strong><pre><code>cd Battleship2</code></pre></li>
+<li><strong>Compile and Run:</strong><pre><code>javac Main.java &amp;&amp; java Main</code></pre></li>
+</ol>
+<hr />
+<h2 id="documentation">📚 Documentation</h2>
+<p>You can access the generated Javadoc here:</p>
+<p>👉 <a href="https://britoeabreu.github.io/Battleship2/">Battleship2 API Documentation</a></p>
+<h3 id="core-logic">Core Logic</h3>
+<pre><code class="language-java">public class Ship {
+    private String name;
+    private int size;
+    private boolean isSunk;
+
+    // TODO: Implement damage logic
+    public void hit() {
+        // Implementation here
+    }
+}
+</code></pre>
+<h3 id="design-patterns-used">Design Patterns Used:</h3>
+<ul>
+<li><strong>Strategy Pattern:</strong> For different AI difficulty levels.</li>
+<li><strong>Observer Pattern:</strong> To update the UI when a ship is hit.</li>
+</ul>
+<h3 id="logic-flow">Logic Flow</h3>
+<pre class="mermaid">graph TD
+    A[Start Game] --> B{Place Ships}
+    B --> C[Player Turn]
+    C --> D[Target Coordinate]
+    D --> E{Hit or Miss?}
+    E -- Hit --> F[Check if Sunk]
+    E -- Miss --> G[AI Turn]
+    F --> G
+    G --> C
+</pre>
+<hr />
+<h2 id="roadmap">🗺 Roadmap</h2>
+<ul>
+<li class="task done"> Basic grid implementation</li>
+<li class="task done"> Ship placement validation</li>
+<li class="task"> Add sound effects (SFX)</li>
+<li class="task"> Implement "Fog of War" mechanic</li>
+<li class="task"> <strong>Multiplayer Integration</strong> (High Priority)</li>
+</ul>
+<hr />
+<h2 id="testing">🧪 Testing</h2>
+<p>We use high-coverage unit testing to ensure game stability. Run tests using:</p>
+<pre><code class="language-bash">mvn test
+
+</code></pre>
+<blockquote>
+<p><strong>Dica:</strong> Use the <code>-Dtest=ClassName</code> flag to run specific test suites during development.</p>
+</blockquote>
+<h3 id="continuous-integration">⚙️ Continuous Integration</h3>
+<p>Unit tests run automatically through a GitHub Actions workflow
+(<code>.github/workflows/maven.yml</code>).</p>
+<ul>
+<li><strong>What it does:</strong> builds the project and runs the JUnit test suite with Maven (<code>mvn -B test</code>), using Java 21.</li>
+<li><strong>When it runs:</strong> on every push to any branch, and on pull requests targeting <code>main</code>.</li>
+<li><strong>Where to see the result:</strong> in the <strong>Actions</strong> tab of the GitHub repository. A green check means all tests passed; if it fails, open the run to see which tests broke.</li>
+</ul>
+<hr />
+<h2 id="contributing">🤝 Contributing</h2>
+<p>Contributions are what make the open-source community such an amazing place to learn, inspire, and create.</p>
+<ol>
+<li>Fork the Project</li>
+<li>Create your Feature Branch (<code>git checkout -b feature/AmazingFeature</code>)</li>
+<li>Commit your Changes (<code>git commit -m 'Add some AmazingFeature'</code>)</li>
+<li>Push to the Branch (<code>git push origin feature/AmazingFeature</code>)</li>
+<li>Open a <strong>Pull Request</strong></li>
+</ol>
+<hr />
+<h2 id="license">📄 License</h2>
+<p>Distributed under the MIT License. See <code>LICENSE</code> for more information.</p>
+<hr />
+<p><strong>Maintained by:</strong> <a href="https://github.com/britoeabreu">@britoeabreu</a><br />
+<em>Created for the Software Engineering students at ISCTE-IUL.</em></p>
+<h2 id="prompt-final-da-estrategia-do-llm">Prompt final da estratégia do LLM</h2>
+<p>Considere agora a seguinte tática de geração de rajadas de tiros.</p>
+<p><strong>1. Diário de Bordo.</strong> Registe cada rajada, numerada (Rajada 1, 2, 3...), com as
+coordenadas exatas dos 3 tiros e o resultado recebido. Mantenha também um mapa
+mental do tabuleiro com: água confirmada, navios afundados e respetivo halo.
+A memória é a principal arma de um bom estratega.</p>
+<p><strong>2. Sem desperdício.</strong> Nunca dispare fora do mapa nem repita coordenadas. A única
+exceção é a última rajada, só para completar os 3 tiros obrigatórios.</p>
+<p><strong>3. Fase de procura.</strong> Enquanto não houver navios atingidos por afundar, dispare
+em xadrez (quadrículas alternadas), espalhando os 3 tiros por zonas diferentes e
+nunca dentro do halo de navios afundados.</p>
+<p><strong>4. A resposta é da rajada inteira, não de cada tiro.</strong> Se a resposta disser
+"1 tiro num Galeão", qualquer um dos 3 tiros pode ter acertado. Nesse caso,
+trate os 3 tiros como candidatos e escolha a próxima rajada para distinguir as
+hipóteses (por exemplo, um tiro junto a cada candidato).</p>
+<p><strong>5. Conte sempre os acertos.</strong> Acertos da rajada = validShots − missedShots.
+Atenção: se um tipo de navio afundar numa rajada, um acerto noutro navio do
+mesmo tipo pode não aparecer em hitsOnBoats, mas entra nesta conta.</p>
+<p><strong>6. Use as regras para eliminar hipóteses.</strong> Os navios nunca se tocam, nem na
+diagonal. Se dois candidatos de navios diferentes ficariam encostados, essa
+combinação é impossível. As diagonais de um tiro certeiro são água, exceto no
+Galeão (forma em T).</p>
+<p><strong>7. Caça ao navio.</strong> Depois de um acerto confirmado, dispare nas posições
+contíguas (Norte, Sul, Este, Oeste) até descobrir a orientação e afundar o navio.
+Com 2 acertos em linha, continue só nessa linha. Para o Galeão, considere as
+4 orientações possíveis do T e elimine as que contradizem o Diário de Bordo.</p>
+<p><strong>8. Halo dos afundados.</strong> Quando um navio afundar, identifique no Diário de
+Bordo as posições exatas da carcaça e marque o halo de 1 posição em redor como
+água. É impossível haver outro navio nesse perímetro.</p>
+<p><strong>9. Final do jogo.</strong> Mantenha a lista dos navios que ainda faltam. Dispare só
+onde esses navios ainda cabem (ex.: uma Caravela precisa de 2 quadrículas livres
+seguidas, fora de qualquer halo).</p>
+<p><strong>10. Honra.</strong> Se a sua frota for afundada, declare a derrota com honra. Se for a
+do inimigo, seja um vencedor magnânimo.</p>
+<h3 id="exemplos-few-shot">Exemplos (few-shot)</h3>
+<p><strong>Exemplo A: acerto sem saber qual tiro.</strong>
+Rajada: E5, B8, H3. Resposta: validShots 3, missedShots 2, hitsOnBoats Galeao 1.
+Correto: E5, B8 e H3 são todos candidatos. Próxima rajada: um vizinho de cada
+(ex.: E6, B9, H4), para descobrir qual foi o tiro certeiro.</p>
+<p><strong>Exemplo B: acerto escondido.</strong>
+Rajada: F8, H6, D6. Resposta: validShots 3, missedShots 1, sunkBoats Nau 1,
+hitsOnBoats vazio.
+Correto: houve 3 − 1 = 2 acertos. Um afundou a Nau já atingida; o outro (D6)
+acertou na segunda Nau. Na próxima rajada, caçar à volta de D6.</p>
+<p><strong>Exemplo C: eliminar pelo halo.</strong>
+Restam 1 Caravela e 2 Barcas. A Caravela só cabe onde houver 2 quadrículas
+livres seguidas fora de halos. Se só existirem duas zonas assim, dispare apenas
+nessas zonas.</p>
+</main>
+<footer>Gerado a partir do README.md · Grupo do repositório LEI-129839/Battleship2</footer>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true});</script>
+</body>
+</html>
