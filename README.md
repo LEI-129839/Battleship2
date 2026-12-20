@@ -157,8 +157,8 @@ docker run --rm -p 8080:8080 battleship-game:latest
 
 Run the image published on Docker Hub:
 ```bash
-docker pull DOCKERHUB_USER/battleship-game:latest
-docker run --rm -p 8080:8080 DOCKERHUB_USER/battleship-game:latest
+docker pull afonsoribeiro18/battleship-game:latest
+docker run --rm -p 8080:8080 afonsoribeiro18/battleship-game:latest
 ```
 
 ---
