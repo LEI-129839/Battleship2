@@ -93,17 +93,25 @@ jobs:
           echo "Organização: $SONAR_ORGANIZATION | Projeto: $SONAR_PROJECT_KEY"
           exit $missing
 
-      - name: Analisar e esperar pelo Quality Gate
+      # O plano gratuito do SonarQube Cloud só deixa consultar o Quality Gate do main
+      # ("Organization is not allowed to access data from non main branches").
+      # Por isso: no main a pipeline espera pelo Quality Gate e pára se ele falhar;
+      # nos outros ramos faz a análise mas não consulta o Quality Gate.
+      - name: Analisar no SonarQube Cloud e validar o Quality Gate
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
-          mvn -B -ntp verify
-          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
-          -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
-          -Dsonar.qualitygate.wait=true
-          -Dsonar.qualitygate.timeout=300
+          QG_WAIT: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$QG_WAIT" != "true" ]; then
+            echo "::notice::Ramo ${GITHUB_REF_NAME}: análise sem esperar pelo Quality Gate (só disponível no main no plano gratuito)."
+          fi
+          mvn -B -ntp verify \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.qualitygate.wait="$QG_WAIT" \
+            -Dsonar.qualitygate.timeout=300
 
   docker:
     name: 6-7. Construir e publicar a imagem no Docker Hub
