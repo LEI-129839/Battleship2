@@ -120,7 +120,7 @@ jobs:
 
       - name: Testar a imagem (o servidor tem de arrancar)
         run: |
-          docker run -d --name battleship-smoke -p 8080:8080 ${{ env.IMAGE_NAME }}:latest
+          docker run -d --name battleship-smoke -p 8080:8080 "$IMAGE_NAME:latest"
           for i in $(seq 1 30); do
             if docker logs battleship-smoke 2>&1 | grep -q "Started BattleshipServer"; then
               echo "Servidor arrancou."
@@ -139,10 +139,12 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Publicar a imagem no Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
-          REPO=${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
-          docker tag ${{ env.IMAGE_NAME }}:latest $REPO:latest
-          docker tag ${{ env.IMAGE_NAME }}:latest $REPO:${GITHUB_SHA::7}
+          REPO="$DOCKERHUB_USERNAME/$IMAGE_NAME"
+          docker tag "$IMAGE_NAME:latest" "$REPO:latest"
+          docker tag "$IMAGE_NAME:latest" "$REPO:${GITHUB_SHA::7}"
           docker push $REPO:latest
           docker push $REPO:${GITHUB_SHA::7}
 
