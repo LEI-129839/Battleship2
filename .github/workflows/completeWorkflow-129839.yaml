@@ -107,6 +107,9 @@ jobs:
       - name: Checkout do código
         uses: actions/checkout@v6
 
+      - name: Preparar o QEMU (para construir também a imagem ARM)
+        uses: docker/setup-qemu-action@v4
+
       - name: Preparar o Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -139,15 +142,17 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Publicar a imagem no Docker Hub
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-        run: |
-          REPO="$DOCKERHUB_USERNAME/$IMAGE_NAME"
-          docker tag "$IMAGE_NAME:latest" "$REPO:latest"
-          docker tag "$IMAGE_NAME:latest" "$REPO:${GITHUB_SHA::7}"
-          docker push $REPO:latest
-          docker push $REPO:${GITHUB_SHA::7}
+      - name: Publicar a imagem no Docker Hub (Intel/AMD e ARM, ex. Mac com chip Apple)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
   pages:
     name: 8. Documentação para o GitHub Pages
