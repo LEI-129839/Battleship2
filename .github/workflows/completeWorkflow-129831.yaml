@@ -17,7 +17,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: complete-pipeline-${{ github.ref }}
@@ -30,6 +32,9 @@ jobs:
   pipeline:
     name: Build, test, quality, docker e docs
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: 1. Checkout do código
@@ -96,16 +101,14 @@ jobs:
           mkdir -p docs/apidocs
           cp -r "$APIDOCS"/. docs/apidocs/
 
+      - name: Preparar o GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar a pasta docs para o GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
       - name: 8. Atualizar a documentação no GitHub Pages
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs
-          if git diff --cached --quiet; then
-            echo "A documentação já estava atualizada."
-          else
-            git commit -m "Atualiza documentação do GitHub Pages [skip ci]"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+        id: deployment
+        uses: actions/deploy-pages@v4
