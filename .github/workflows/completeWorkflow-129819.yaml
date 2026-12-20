@@ -1,0 +1,210 @@
+# Ficha 6 (F.2/F.3) - Pipeline completa de CI/CD do Battleship2
+# João Almeida, 129819
+#
+# Cada etapa é um job separado, ligado ao anterior por "needs":
+# se uma etapa falhar, as seguintes não correm.
+#
+#   build-test -> quality-gate -> docker -> pages
+#   (checkout, dependências, compile, test) -> SonarQube Cloud -> build + push no Docker Hub -> GitHub Pages
+#
+# Configuração no repositório (Settings > Secrets and variables > Actions):
+#   Secrets:   SONAR_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
+#   As chaves do SonarQube Cloud estão fixas abaixo (lei-129839 / LEI-129839_Battleship2):
+#   as variables SONAR_* do repositório apontavam para uma organização que não existe.
+
+name: Complete CI/CD Pipeline 129819
+
+on:
+  push:
+    branches: [ "main", "CompleteWorkflow-129819" ]
+  workflow_dispatch:
+
+concurrency:
+  group: complete-pipeline-129819-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: '21'
+  IMAGE_NAME: battleship-game
+  SONAR_ORGANIZATION: lei-129839
+  SONAR_PROJECT_KEY: LEI-129839_Battleship2
+
+jobs:
+  build-test:
+    name: 1-4. Checkout, dependências, compilação e testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fazer checkout do código
+        uses: actions/checkout@v5
+
+      - name: Instalar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Verificar dependências
+        run: |
+          mvn -B -ntp dependency:resolve dependency:resolve-plugins
+          mvn -B -ntp dependency:tree
+
+      - name: Compilar o projeto (mvn clean compile)
+        run: mvn -B -ntp clean compile
+
+      - name: Executar os testes unitários (mvn test)
+        run: mvn -B -ntp test
+
+      - name: Guardar os relatórios dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-129819
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  quality-gate:
+    name: 5. SonarQube Cloud (Quality Gate)
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fazer checkout do código (histórico completo para o Sonar)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Instalar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Confirmar a configuração do SonarQube Cloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          missing=0
+          [ -z "$SONAR_TOKEN" ]        && echo "::error::Falta o secret SONAR_TOKEN"               && missing=1
+          echo "Organização: $SONAR_ORGANIZATION | Projeto: $SONAR_PROJECT_KEY"
+          exit $missing
+
+      # O plano gratuito do SonarQube Cloud só deixa consultar o Quality Gate do main
+      # ("Organization is not allowed to access data from non main branches").
+      # Por isso: no main a pipeline espera pelo Quality Gate e pára se ele falhar;
+      # nos outros ramos faz a análise mas não consulta o Quality Gate.
+      - name: Analisar no SonarQube Cloud e validar o Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          QG_WAIT: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$QG_WAIT" != "true" ]; then
+            echo "::notice::Ramo ${GITHUB_REF_NAME}: análise sem esperar pelo Quality Gate (só disponível no main no plano gratuito)."
+          fi
+          mvn -B -ntp verify \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.qualitygate.wait="$QG_WAIT" \
+            -Dsonar.qualitygate.timeout=300
+
+  docker:
+    name: 6-7. Construir e publicar a imagem no Docker Hub
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fazer checkout do código
+        uses: actions/checkout@v5
+
+      - name: Preparar o Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # No main publica "latest"; nos outros ramos publica só uma tag com o nome do ramo,
+      # para não estragar a imagem "latest" que o grupo usa.
+      - name: Definir as tags da imagem
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha,prefix=sha-
+
+      - name: Construir e publicar a imagem
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  pages:
+    name: 8. Atualizar a documentação no GitHub Pages
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fazer checkout do código
+        uses: actions/checkout@v5
+
+      - name: Instalar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Gerar o site do projeto (mvn site) e o javadoc
+        run: |
+          mvn -B -ntp site -DskipTests
+          mvn -B -ntp javadoc:javadoc -Ddoclint=none -Dmaven.javadoc.failOnError=false
+
+      # Funciona quer o pom.xml já escreva o site em docs/ quer o escreva em target/site/.
+      - name: Copiar o site e o javadoc para a pasta docs/
+        run: |
+          mkdir -p docs
+          if [ -d target/site ]; then cp -r target/site/. docs/; fi
+          APIDOCS=$(find target -type d -name apidocs | head -n 1)
+          if [ -n "$APIDOCS" ]; then
+            rm -rf docs/apidocs
+            mkdir -p docs/apidocs
+            cp -r "$APIDOCS"/. docs/apidocs/
+          fi
+          ls docs
+
+      - name: Guardar o site gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-129819
+          path: docs/
+
+      - name: Publicar a pasta docs/ no main (GitHub Pages)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          if git diff --cached --quiet; then
+            echo "A documentação já estava atualizada."
+          else
+            git commit -m "Atualiza a documentação do GitHub Pages [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
