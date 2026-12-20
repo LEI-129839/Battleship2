@@ -9,8 +9,8 @@
 #
 # Configuração no repositório (Settings > Secrets and variables > Actions):
 #   Secrets:   SONAR_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
-#   Variables (opcionais): SONAR_ORGANIZATION (por omissão lei-129839),
-#                          SONAR_PROJECT_KEY (por omissão LEI-129839_Battleship2)
+#   As chaves do SonarQube Cloud estão fixas abaixo (lei-129839 / LEI-129839_Battleship2):
+#   as variables SONAR_* do repositório apontavam para uma organização que não existe.
 
 name: Complete CI/CD Pipeline 129819
 
@@ -26,8 +26,8 @@ concurrency:
 env:
   JAVA_VERSION: '21'
   IMAGE_NAME: battleship-game
-  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'lei-129839' }}
-  SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || 'LEI-129839_Battleship2' }}
+  SONAR_ORGANIZATION: lei-129839
+  SONAR_PROJECT_KEY: LEI-129839_Battleship2
 
 jobs:
   build-test:
