@@ -1,0 +1,191 @@
+# Pipeline completa de CI/CD do Battleship2 (Ficha 6, Afonso Ribeiro 129839)
+#
+# Em cada push para o main (e para o ramo CompleteWorkflow-129839, para testes) corre, por esta ordem (cada etapa só começa se a anterior passar):
+#   build-test : checkout -> verificar dependências -> mvn clean compile -> mvn test
+#   quality    : análise no SonarQube Cloud e espera pelo resultado do Quality Gate
+#   docker     : construir a imagem battleship-game, testá-la e publicá-la no Docker Hub
+#   pages      : gerar o site Maven (docs) e o javadoc (docs/apidocs); no main, publicá-los no GitHub Pages
+#
+# Settings > Pages > Source tem de estar em "GitHub Actions" (o main é protegido, por isso a
+# pipeline publica o site com o deploy-pages em vez de fazer commit da pasta docs).
+#
+# Secrets necessários (Settings > Secrets and variables > Actions):
+#   SONAR_TOKEN         token do SonarQube Cloud
+#   DOCKERHUB_USERNAME  utilizador do Docker Hub
+#   DOCKERHUB_TOKEN     Personal Access Token do Docker Hub (Read & Write)
+
+name: Complete CI/CD Pipeline (129839)
+
+on:
+  push:
+    branches: [ "main", "CompleteWorkflow-129839" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: complete-workflow-129839-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  JAVA_VERSION: "21"
+  IMAGE_NAME: battleship-game
+  SONAR_ORGANIZATION: lei-129839
+  SONAR_PROJECT_KEY: LEI-129839_Battleship2
+
+jobs:
+  build-test:
+    name: 1-4. Checkout, dependências, compilação e testes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v6
+
+      - name: Preparar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Verificar dependências
+        run: |
+          mvn -B -ntp dependency:resolve
+          mvn -B -ntp dependency:tree
+
+      - name: Compilar o projeto (mvn clean compile)
+        run: mvn -B clean compile
+
+      - name: Executar os testes unitários (mvn test)
+        run: mvn -B test
+
+      - name: Guardar os relatórios dos testes
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  quality:
+    name: 5. SonarQube Cloud (Quality Gate)
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código (histórico completo para o Sonar)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Preparar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      # No plano gratuito do SonarQube Cloud só o ramo main tem Quality Gate
+      # consultável; nos outros ramos a análise é enviada sem esperar pelo gate.
+      - name: Análise e Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          QG_WAIT: ${{ github.ref_name == 'main' }}
+        run: >
+          mvn -B verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization="$SONAR_ORGANIZATION"
+          -Dsonar.projectKey="$SONAR_PROJECT_KEY"
+          -Dsonar.qualitygate.wait="$QG_WAIT"
+          -Dsonar.qualitygate.timeout=300
+
+  docker:
+    name: 6-7. Imagem Docker e publicação no Docker Hub
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v6
+
+      - name: Preparar o Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir a imagem Docker
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Testar a imagem (o servidor tem de arrancar)
+        run: |
+          docker run -d --name battleship-smoke -p 8080:8080 "$IMAGE_NAME:latest"
+          for i in $(seq 1 30); do
+            if docker logs battleship-smoke 2>&1 | grep -q "Started BattleshipServer"; then
+              echo "Servidor arrancou."
+              docker rm -f battleship-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs battleship-smoke
+          exit 1
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publicar a imagem no Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          REPO="$DOCKERHUB_USERNAME/$IMAGE_NAME"
+          docker tag "$IMAGE_NAME:latest" "$REPO:latest"
+          docker tag "$IMAGE_NAME:latest" "$REPO:${GITHUB_SHA::7}"
+          docker push $REPO:latest
+          docker push $REPO:${GITHUB_SHA::7}
+
+  pages:
+    name: 8. Documentação para o GitHub Pages
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v6
+
+      - name: Preparar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Gerar o site do projeto (docs) e o javadoc (docs/apidocs)
+        run: |
+          rm -rf docs
+          mvn -B site -DskipTests
+
+      - name: Enviar a pasta docs
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy-pages:
+    name: 8. Publicar no GitHub Pages
+    needs: pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar o site
+        id: deployment
+        uses: actions/deploy-pages@v5
